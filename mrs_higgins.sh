@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Author: BleakNarratives
 # Filename: mrs_higgins.sh
-# Path: G:\Foxwood\moto-2024-sd-r26\mrs_higgins.sh
 # Usage: bash mrs_higgins.sh [--dry-run] [--platform Fiverr]
 
 set -euo pipefail

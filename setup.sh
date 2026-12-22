@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Author: BleakNarratives
 # Filename: setup.sh
-# Run this from Termux to get the whole pipeline scaffolded and LNbits running.
+# Run this from Termux or Linux to scaffold the pipeline and start LNbits.
 
 set -euo pipefail
 
-PROJECT_DIR="/storage/ED7B-AD5A/root_2026/moto-2024-sd-r26"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LNBITS_PORT=5000
 LNBITS_LOG="$HOME/lnbits.log"
 CONFIG="$PROJECT_DIR/front_desk_config.json"
 
 echo ""
 echo "════════════════════════════════════════"
-echo "  Mrs. Higgins Setup — Vertical AI"
+echo "  Mrs. Higgins Setup"
 echo "════════════════════════════════════════"
 
 # ── 1. Directory structure ────────────────
@@ -65,9 +65,10 @@ if [ -f "$CONFIG" ]; then
 else
   cat > "$CONFIG" << 'EOF'
 {
-  "lightning_account_id": "bleaknarratives@speed.app",
+  "lightning_account_id": "you@example.com",
   "lnbits_url": "http://localhost:5000",
-  "lnbits_invoice_key": "PASTE_YOUR_INVOICE_KEY_HERE"
+  "lnbits_invoice_key": "PASTE_YOUR_INVOICE_KEY_HERE",
+  "voltage_api_key": "PASTE_YOUR_VOLTAGE_KEY_HERE"
 }
 EOF
   echo "  ✓ Config template written to $CONFIG"
@@ -96,6 +97,6 @@ echo "  3. Copy the Invoice/read key"
 echo "  4. Paste it into:"
 echo "     $CONFIG"
 echo ""
-echo "  Then run: python briefing.py"
+echo "  Then run: python3 briefing.py"
 echo "════════════════════════════════════════"
 echo ""

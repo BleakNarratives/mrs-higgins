@@ -1,177 +1,144 @@
-# Vertical AI — Passive Income Pipeline
-### moto-2024-sd-r26
-**Author:** BleakNarratives  
-**Stack:** Python · Lightning Network · Voltage Payments · Ollama · Termux/aarch64  
-**Path:** `/storage/ED7B-AD5A/root_2026/moto-2024-sd-r26/`
+# Mrs. Higgins
 
----
+A local sales pipeline for a one-person software business. It runs on an Android phone in Termux, or on any Linux machine with Python and bash.
 
-## What This Is
+It loads your product packages, routes them to sales platforms, creates Lightning invoices, follows up on pending payments, reconciles payments, writes listings with a local Ollama model, and scores which package and platform combinations get results. One shell command runs the whole pipeline and writes a timestamped log.
 
-A fully local, autonomous SaaS routing pipeline that runs on an Android phone.
-No cloud dependencies for the core loop. No VC. No team. Just the crew.
+Author: BleakNarratives. License: MIT (see `LICENSE`).
 
-It loads product packages, generates platform-specific listings, creates Lightning
-invoices, follows up on unpaid leads, reconciles payments, and tells you what's
-actually working — all from a single shell command.
+## Requirements
 
----
+- Python 3 and bash
+- Pip packages as needed: `flask` for the web dashboard, `selenium` for lead scanning
+- [Ollama](https://ollama.com) with a small model for listing text (default `qwen2.5:1.5b`)
+- A Voltage Payments account for invoices, and LNbits for payment checks
+- A Telegram bot and chat ID for payment follow-ups (optional)
+- Chromium plus chromedriver for the lead scanner (optional, heavy on a phone)
 
-## The Crew
+## Quick start
 
-| Script | Role |
+```bash
+git clone https://github.com/BleakNarratives/mrs-higgins.git
+cd mrs-higgins
+bash setup.sh
+```
+
+`setup.sh` makes the working folders, writes a config template, checks Python, installs and starts LNbits on port 5000, and starts Ollama.
+
+Then open `front_desk_config.json` and fill in your values:
+
+```json
+{
+  "lightning_account_id": "you@example.com",
+  "lnbits_url": "http://localhost:5000",
+  "voltage_api_key": "YOUR_KEY_HERE",
+  "lnbits_invoice_key": "YOUR_KEY_HERE"
+}
+```
+
+Do not commit this file. It is already in `.gitignore`.
+
+```bash
+# Check what needs attention today
+python3 briefing.py
+
+# Safe test run: no real invoices, no Telegram messages
+bash mrs_higgins.sh --dry-run
+
+# Live run
+bash mrs_higgins.sh
+
+# Only one platform
+bash mrs_higgins.sh --platform Fiverr
+```
+
+## Scripts
+
+| Script | What it does |
 |---|---|
-| `front_desk_lady.py` | Mrs. Higgins. Loads packages, routes to platforms, creates Voltage invoices. She ships. |
-| `bookkeeper.py` | Reconciles payment hashes against Voltage API. Produces `income_summary.json`. |
-| `the_closer.py` | Reads pending payments, fires Telegram follow-ups. Stateless, cron-friendly. |
-| `copywriter.py` | Ollama-powered copy generator. Writes platform-specific listings to `copy_output/`. |
-| `scout.py` | Watches Fiverr/Upwork for inbound leads matching your packages. |
-| `the_ledger.py` | Correlation engine. Scores every package+platform combo. Tells you what to keep doing. |
-| `briefing.py` | Morning terminal summary. Run this first. Tells you what needs your hands today. |
-| `mrs_higgins.sh` | Master launcher. Runs the full crew in order with logging. |
-| `setup.sh` | First-time scaffolding. Directories, config template, Ollama check. |
+| `briefing.py` | Morning summary in the terminal: income, scout leads, routing log, generated copy, recent logs. Run this first. |
+| `front_desk_lady.py` | Loads packages from `saas_packages/`, routes each one to its target platforms, and creates a Voltage Lightning invoice for each route. Writes `front_desk_routing_log.json`. Options: `--dry-run`, `--platform NAME`, `--packages-dir DIR`. |
+| `bookkeeper.py` | Checks each routed payment hash against the LNbits API and writes `income_summary.json` with settled, pending, and untracked items. |
+| `the_closer.py` | Reads pending payments and sends follow-up messages through Telegram. Keeps a dedup log in `closer_sent.json`. |
+| `copywriter.py` | Calls Ollama to write platform-specific listings into `copy_output/`. Options: `--dry-run`, `--platform NAME`, `--model NAME`, `--packages-dir DIR`. |
+| `scout.py` | Watches Fiverr and Upwork pages with headless Chromium for leads that match your packages. Writes `scout_leads.json`. Options: `--watch` (poll continuously), `--no-headless`, `--packages-dir DIR`. |
+| `the_ledger.py` | Scores every package and platform pair: settled payment +10, pending payment +4, each scout lead hit +3, copy generated +2. Writes `the_ledger.json` and `the_ledger_report.txt`. |
+| `front_desk_ui.py` | Small local web dashboard (Flask) for the ledger, income, routing log, and a "Ship it" button. Uses `templates/` and `static/`. |
+| `mrs_higgins_cli.py` | Terminal menu for the briefing, the ledger, and the pipeline. |
+| `mrs_higgins.sh` | Runs the pipeline in order: front desk, bookkeeper, closer, copywriter, scout. Writes `logs/run_<timestamp>.log`. Options: `--dry-run`, `--platform NAME`. |
+| `setup.sh` | First-time setup: folders, config template, Python check, LNbits, Ollama. Uses the folder where the script sits. |
 
----
-
-## Directory Structure
+## Run order
 
 ```
-moto-2024-sd-r26/
-├── saas_packages/          # One JSON file per product offering
-├── copy_output/            # Generated platform copy (Fiverr/Upwork/Nostr)
-├── logs/                   # Pipeline run logs (timestamped)
-├── front_desk_config.json  # API keys and Lightning config
-├── front_desk_routing_log.json  # Written by Mrs. Higgins
-├── income_summary.json     # Written by Bookkeeper
-├── scout_leads.json        # Written by Scout
-├── closer_sent.json        # Dedup log for Telegram messages
-├── the_ledger.json         # Scored package data
-└── the_ledger_report.txt   # Human-readable signal report
+briefing.py         what needs attention
+front_desk_lady.py  route packages, create invoices
+bookkeeper.py       reconcile payments
+the_closer.py       follow up on pending invoices
+copywriter.py       write listings
+scout.py            find leads
+the_ledger.py       score the results
 ```
 
----
+`mrs_higgins.sh` runs the middle five steps. Run `briefing.py` and `the_ledger.py` yourself, or use `mrs_higgins_cli.py`.
 
-## Package Format
+## Environment variables
 
-Each file in `saas_packages/` is a JSON product definition:
+Environment variables override the matching config value where the code reads them.
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `LIGHTNING_ACCOUNT_ID` | `front_desk_lady.py` | Lightning address shown on routed listings |
+| `VOLTAGE_API_KEY` | `front_desk_lady.py` | Key for Voltage invoice creation |
+| `LNBITS_URL` | `bookkeeper.py` | LNbits base URL, for example `http://localhost:5000` |
+| `LNBITS_INVOICE_KEY` | `bookkeeper.py` | LNbits invoice/read key |
+| `TELEGRAM_BOT_TOKEN` | `the_closer.py` | Bot token for follow-up messages |
+| `TELEGRAM_CHAT_ID` | `the_closer.py` | Chat ID that receives follow-ups |
+| `OLLAMA_URL` | `copywriter.py` | Ollama URL, default `http://localhost:11434` |
+| `OLLAMA_MODEL` | `copywriter.py` | Model name, default `qwen2.5:1.5b` |
+| `SCOUT_INTERVAL` | `scout.py` | Seconds between polls in `--watch` mode, default `300` |
+
+## Package format
+
+Each file in `saas_packages/` is a JSON product description:
 
 ```json
 {
   "name": "Local AI Chatbot Setup",
   "tagline": "Your own private AI. No subscriptions.",
-  "description": "Full description of what you deliver.",
+  "description": "What you deliver, in a few sentences.",
   "features": ["Feature one", "Feature two"],
   "target_platforms": ["Fiverr", "Upwork", "Nostr"],
   "pricing_model": "Flat fee $149",
   "price_sats": 150000,
-  "estimated_roi_per_business": "Replaces $20-100/month ChatGPT bill",
+  "estimated_roi_per_business": "Replaces a $20-100 monthly chat subscription",
   "delivery_days": 3
 }
 ```
 
----
+Three example packages are included: `android_dev_environment.json`, `lightning_payment_integration.json`, and `local_ai_chatbot_setup.json`.
 
-## Config
+## Files it writes
 
-`front_desk_config.json`:
-```json
-{
-  "lightning_account_id": "bleaknarratives@speed.app",
-  "lnbits_url": "https://payments.voltage.cloud",
-  "voltage_api_key": "YOUR_KEY_HERE"
-}
-```
+These are local state files, not tracked by Git.
 
-**Environment variables** (override config file):
-- `VOLTAGE_API_KEY`
-- `LIGHTNING_ACCOUNT_ID`
-- `OLLAMA_URL` (default: `http://localhost:11434`)
-- `OLLAMA_MODEL` (default: `qwen2.5:1.5b`)
-- `TELEGRAM_BOT_TOKEN`
-- `TELEGRAM_CHAT_ID`
-- `LNBITS_INVOICE_KEY` (legacy)
-
----
-
-## Running It
-
-```bash
-# First time
-bash setup.sh
-
-# Every morning
-python briefing.py
-
-# Full pipeline
-bash mrs_higgins.sh
-
-# Dry run (no invoices, no Telegram)
-bash mrs_higgins.sh --dry-run
-
-# Single platform
-bash mrs_higgins.sh --platform Fiverr
-
-# Individual scripts
-python front_desk_lady.py --dry-run
-python bookkeeper.py
-python the_closer.py
-python copywriter.py --platform Nostr
-python scout.py --watch
-python the_ledger.py
-```
-
----
-
-## Intended Run Order
-
-```
-briefing.py         ← what needs attention
-front_desk_lady.py  ← route packages, create invoices  
-bookkeeper.py       ← reconcile payments
-the_closer.py       ← follow up on pending
-copywriter.py       ← generate listings
-scout.py            ← find inbound leads
-the_ledger.py       ← score what's working
-```
-
----
-
-## ZeroClaw / Crown Integration (WIP)
-
-Crown (`crown-jules`) provides a Jules API bridge for autonomous code improvement.
-Molt watchdog applies arena-winning diffs. Crown submits them to Jules for review
-and commits back to the repo. ZeroClaw broadcasts results to Nostr.
-
-```bash
-# Once crown is built and auth'd:
-echo "Apply winning diffs from arena run, test, commit" | \
-  crown molt --repo BleakNarratives/zeroclaw --stdin
-```
-
-Crown binary: build from `/storage/ED7B-AD5A/root_2026/crown-jules/`
-```bash
-cd /storage/ED7B-AD5A/root_2026/crown-jules
-RUSTFLAGS="-C linker=ld.lld" cargo build --release
-cp target/release/crown ~/.local/bin/
-crown auth YOUR_JULES_API_KEY
-```
-
----
+| File | Written by | Contents |
+|---|---|---|
+| `front_desk_routing_log.json` | `front_desk_lady.py` | Each routed package, platform, status, invoice |
+| `income_summary.json` | `bookkeeper.py` | Settled, pending, and untracked payments |
+| `closer_sent.json` | `the_closer.py` | Dedup log of follow-up messages |
+| `copy_output/` | `copywriter.py` | Listings per package and platform |
+| `scout_leads.json` | `scout.py` | Leads found by the scanner |
+| `the_ledger.json`, `the_ledger_report.txt` | `the_ledger.py` | Scores and a readable report |
+| `logs/` | `mrs_higgins.sh` | Timestamped run logs |
 
 ## Notes
 
-- `sed -i` does not work directly on SD card paths — copy to `~/`, edit, copy back
-- Ollama crashes under RAM pressure — `qwen2.5:1.5b` is the stable default
-- Scout requires `selenium` + headless Chromium — heavy on Termux, run sparingly
-- The Ledger scoring: settled=+10, pending=+4, lead hit=+3, copy exists=+2
+- Start with `--dry-run`. It skips invoice creation and messages.
+- `sed -i` can fail on SD card paths on Android. Copy a file to your home folder, edit it there, then copy it back.
+- Ollama can crash when memory is tight. `qwen2.5:1.5b` is a stable small default.
+- `scout.py` needs Selenium and Chromium. It is heavy on a phone, so run it when you need it.
 
----
+## License
 
-## Lore
-
-*Syntax AI is the soul. Crown is the hands. Mrs. Higgins runs the office.*  
-*She doesn't accept excuses. She ships.*
-
----
-
-*Bleak Narratives was here.*
+MIT. See `LICENSE`.
