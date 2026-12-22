@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Author: BleakNarratives
 # Filename: the_ledger.py
-# Path: G:\Foxwood\moto-2024-sd-r26\the_ledger.py
 #
 # The Ledger — correlation engine for the Vertical AI pipeline.
 # Reads all output files, cross-references everything, tells you

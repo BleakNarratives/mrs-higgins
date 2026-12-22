@@ -1,6 +1,5 @@
 # Author: BleakNarratives
 # Filename: the_closer.py
-# Path: G:\Foxwood\moto-2024-sd-r26\the_closer.py
 
 import json
 import os

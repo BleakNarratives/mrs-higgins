@@ -1,6 +1,5 @@
 # Author: BleakNarratives
 # Filename: scout.py
-# Path: G:\Foxwood\moto-2024-sd-r26\scout.py
 
 import json
 import os

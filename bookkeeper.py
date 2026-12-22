@@ -1,6 +1,5 @@
 # Author: BleakNarratives
 # Filename: bookkeeper.py
-# Path: G:\Foxwood\moto-2024-sd-r26\bookkeeper.py
 
 import json
 import os

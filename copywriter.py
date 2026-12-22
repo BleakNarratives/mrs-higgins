@@ -1,6 +1,5 @@
 # Author: BleakNarratives
 # Filename: copywriter.py
-# Path: G:\Foxwood\moto-2024-sd-r26\copywriter.py
 
 import json
 import os

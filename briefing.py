@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Author: BleakNarratives
 # Filename: briefing.py
-# Path: G:\Foxwood\moto-2024-sd-r26\briefing.py
 # Run this first thing. It tells you what actually needs your hands today.
 
 import json
